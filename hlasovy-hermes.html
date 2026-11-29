@@ -89,15 +89,35 @@ async function toggleMode(){
   updateModeBtn();
   if (hermesMode) {
     setStatus('🧠 Režim Hermes…');
+    await checkBridgeStartup();
+    setStatus(hermesMode ? '🧠 Hermes — mluv' : '🤖 GLM — mluv');
+  } else {
+    setStatus('🤖 GLM — mluv');
+  }
+}
+/* FIX v80: KONTROLA PŘI SPUŠTĚNÍ — ať už nemusíš nic hlásit ani checkovat.
+   Appka si sama potichu ověří tunel; když spadl, serverový hlídač ho obnoví
+   (do ~1-2 min) a appka si mezitím každých 10 s vezme čerstvou adresu.
+   Nic nevypisuje, jen krátce „kontrola spojení…". */
+async function checkBridgeStartup(){
+  if (!bridgeUrl) return;
+  try {
+    const r = await fetch('https://tvesely-hue.github.io/apky/bridge-url.txt', { cache: 'no-store' });
+    const u = (await r.text()).trim();
+    if (u) { bridgeUrl = u; localStorage.setItem('hbridge', u); }
+  } catch(e){}
+  setStatus('🧠 Kontrola spojení…');
+  for (let i = 0; i < 18; i++) {   // 18 × 10 s = 3 min
+    try {
+      const p = await fetch(bridgeUrl + '/bridge/answer?id=probe', { cache: 'no-store' });
+      if (p.ok) return;
+    } catch(_){}
     try {
       const r = await fetch('https://tvesely-hue.github.io/apky/bridge-url.txt', { cache: 'no-store' });
       const u = (await r.text()).trim();
-      if (u) { bridgeUrl = u; localStorage.setItem('hbridge', u); }
-    } catch(e){}
-    if (!bridgeUrl) setStatus('🧠 Most nedostupný — zůstává GLM');
-    else setStatus(hermesMode ? '🧠 Hermes — mluv' : '🤖 GLM — mluv');
-  } else {
-    setStatus('🤖 GLM — mluv');
+      if (u && u !== bridgeUrl) { bridgeUrl = u; localStorage.setItem('hbridge', u); }
+    } catch(_){}
+    await new Promise(res => setTimeout(res, 10000));
   }
 }
 function updateModeBtn(){
@@ -105,6 +125,10 @@ function updateModeBtn(){
   if (b) { b.textContent = hermesMode ? '🧠 Hermes' : '🤖 GLM'; b.style.background = hermesMode ? '#276749' : '#0e1117'; }
 }
 updateModeBtn();
+/* FIX v80: PŘI SPUŠTĚNÍ appky se v Hermes režimu automaticky spustí kontrola spojení
+   (stejná funkce jako při přepnutí režimu) — potichu ověří tunel a počká, než ho
+   serverový hlídač obnoví. Nic nevypisuje do chatu, jen krátce status „kontrola spojení…". */
+if (hermesMode) { checkBridgeStartup(); }
 /* Hermes režim: pošle otázku na most, počká na odpověď (až 3 min), přečte ji */
 /* LONG verze: čeká až 6 min (72 × 5 s) — v Hermes režimu GLM NEODPOVÍDÁ, Tomáš počká */
 async function askBridgeLong(text){
