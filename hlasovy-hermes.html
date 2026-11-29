@@ -116,10 +116,8 @@ async function askBridgeLong(text){
     if (u2) { bridgeUrl = u2; localStorage.setItem('hbridge', u2); bridgeBase = u2; localStorage.setItem('bridgeUrl', u2); }
   } catch(_){}
   if (!bridgeUrl) return null;
-  const POST = bridgeUrl + '/bridge/ask';
-  const GET = bridgeUrl + '/bridge/answer?id=';
   try {
-    const r = await fetch(POST, {
+    const r = await fetch(bridgeUrl + '/bridge/ask', {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ text: text })
     });
@@ -127,20 +125,24 @@ async function askBridgeLong(text){
     const j = await r.json();
     const qid = j.id;
     if (!qid) throw new Error('no id');
+    pendingQid = qid; pendingText = text;
     for (let i = 0; i < 72; i++) {   // 72 × 5 s = 6 min
       await new Promise(res => setTimeout(res, 5000));
-      try {
-        const a = await fetch(GET + qid, { cache: 'no-store' });
-        const aj = await a.json();
-        if (aj.status === 'done' && aj.text) return aj.text;
-      } catch(_){
-        /* tunel se mezitím zrotoval → čerstvá adresa a pokračovat */
+      /* FIX v79: GET se staví z ČERSTVÉ adresy V KAŽDÉ iteraci —
+         dřív se GET postavil jednou ze staré adresy a po zrotování tunelu
+         appka pořád hlídala mrtvou adresu → odpověď dorazila, ale nikdy se nepřečetla */
+      if (i % 2 === 1) {
         try {
           const r3 = await fetch('https://tvesely-hue.github.io/apky/bridge-url.txt', { cache: 'no-store' });
           const u3 = (await r3.text()).trim();
           if (u3) { bridgeUrl = u3; localStorage.setItem('hbridge', u3); bridgeBase = u3; localStorage.setItem('bridgeUrl', u3); }
         } catch(_){}
       }
+      try {
+        const a = await fetch(bridgeUrl + '/bridge/answer?id=' + qid, { cache: 'no-store' });
+        const aj = await a.json();
+        if (aj.status === 'done' && aj.text) { pendingQid = null; return aj.text; }
+      } catch(_){}
       setStatus('🧠 Hermes přemýšlí… (' + (i*5+5) + ' s)');
     }
     return null;   // po 6 min — appka srozumitelně řekne, GLM se nezapne
@@ -481,6 +483,23 @@ async function newsData(){
 /* paměť konverzace — appka si pamatuje, co jsme si řekli */
 let history = [];
 let lastAnswer = '';   // poslední odpověď — pro „přečti to znovu“ (okamžitě, bez mostu)
+let pendingQid = null; // čekající otázka na mostu — iOS po zamknutí obrazovky pozastaví JS,
+let pendingText = '';  // takže odpověď dorazí, ale nepřečte se. Po návratu ji dočteme.
+/* FIX v79: iOS Safari v pozadí/zámku pozastaví JS → appka nedokončí čekání a odpověď se nepřečte.
+   Když se appka vrátí do popředí, okamžitě dočteme čekající odpověď z mostu. */
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !pendingQid) return;
+  try {
+    const a = await fetch(bridgeUrl + '/bridge/answer?id=' + pendingQid, { cache: 'no-store' });
+    const aj = await a.json();
+    if (aj.status === 'done' && aj.text) {
+      pendingQid = null;
+      lastAnswer = aj.text;
+      addMsg('ai', aj.text);
+      speakNow(aj.text);
+    }
+  } catch(_){}
+});
 
 async function ask(text){
   if (!key) { addMsg('ai','Nejdřív vlož OpenRouter key (⚙️ vpravo nahoře).'); speakNow('Nejdřív vlož klíč OpenRouter. Nahoře je ozubené kolo.'); return; }
