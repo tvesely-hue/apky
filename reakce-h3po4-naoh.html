@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reakce: kyselina fosforečná + louh sodný</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,Arial,sans-serif; }
+  body { background:#0b1220; color:#e6edf7; padding:16px; max-width:520px; margin:0 auto; }
+  h1 { font-size:20px; margin-bottom:4px; }
+  .sub { color:#8fa3bd; font-size:13px; margin-bottom:12px; }
+  .scene { position:relative; background:linear-gradient(#0d1830,#0b1220); border-radius:16px; height:340px; overflow:hidden; border:1px solid #1d2a44; }
+  .beakerA, .beakerB, .beakerC { position:absolute; bottom:24px; width:110px; height:150px; border:3px solid #cbd5e1; border-top:none; border-radius:0 0 12px 12px; background:rgba(255,255,255,0.05); }
+  .beakerA { left:10px; } .beakerB { left:135px; } .beakerC { right:10px; }
+  .label { position:absolute; bottom:-22px; width:100%; text-align:center; font-size:11px; color:#8fa3bd; }
+  .liquidA { position:absolute; bottom:0; left:0; right:0; height:60%; background:rgba(255,234,120,0.85); border-radius:0 0 9px 9px; transition:height 1s; }
+  .liquidB { position:absolute; bottom:0; left:0; right:0; height:50%; background:rgba(120,200,255,0.9); border-radius:0 0 9px 9px; }
+  .liquidC { position:absolute; bottom:0; left:0; right:0; height:0%; background:linear-gradient(#7dd3fc,#3b82f6); border-radius:0 0 9px 9px; transition:height 0.5s; }
+  .pouring { position:absolute; width:6px; background:#7dc2ff; border-radius:3px; top:120px; height:0; opacity:0; transition:opacity 0.3s; z-index:5; }
+  .steam { position:absolute; bottom:170px; left:0; width:100%; height:60px; pointer-events:none; }
+  .bub { position:absolute; border-radius:50%; background:rgba(255,255,255,0.35); animation:rise 2.2s linear infinite; opacity:0; }
+  @keyframes rise { 0%{ transform:translateY(0); opacity:0; } 20%{ opacity:0.8; } 100%{ transform:translateY(-70px); opacity:0; } }
+  .tiltB { position:absolute; top:20px; left:135px; width:110px; height:60px; transform-origin:bottom left; transition:transform 1s; z-index:4; }
+  .tiltB .mini { position:absolute; bottom:0; left:0; right:0; top:30%; background:rgba(120,200,255,0.9); border-radius:6px; }
+  .tiltB .glass { position:absolute; inset:0; border:3px solid #cbd5e1; border-radius:10px 10px 12px 12px; background:rgba(255,255,255,0.05); }
+  .tilted { transform:rotate(115deg) translate(30px,-30px); }
+  .panel { margin-top:14px; }
+  .thermo { display:flex; align-items:center; gap:10px; background:#151d2e; border-radius:14px; padding:12px 14px; margin-top:10px; }
+  .bar { flex:1; height:14px; background:#0b1220; border-radius:7px; overflow:hidden; border:1px solid #1d2a44; }
+  .fill { height:100%; width:18%; background:linear-gradient(90deg,#22c55e,#eab308,#ef4444); transition:width 0.4s; }
+  .temp { font-size:22px; font-weight:700; min-width:70px; text-align:right; }
+  .equation { background:#151d2e; border-radius:14px; padding:12px; margin-top:10px; text-align:center; font-size:16px; letter-spacing:0.5px; }
+  .eqsub { font-size:11px; color:#8fa3bd; }
+  button { width:100%; padding:15px; margin-top:10px; border:none; border-radius:14px; background:linear-gradient(90deg,#1d4ed8,#3b82f6); color:#fff; font-size:16px; font-weight:600; }
+  button:disabled { opacity:0.4; }
+  .phase { margin-top:10px; font-size:13.5px; line-height:1.5; color:#dbe6f5; min-height:60px; background:#151d2e; border-radius:14px; padding:12px 14px; }
+  .badge { display:inline-block; background:#22c55e22; color:#22c55e; border:1px solid #22c55e; font-size:11px; padding:2px 8px; border-radius:8px; margin-bottom:6px; }
+  .warnb { background:#eab30822; color:#eab308; border-color:#eab308; }
+</style>
+</head>
+<body>
+  <h1>Smíchání: kyselina fosforečná 75 % + louh sodný 50 %</h1>
+  <div class="sub">Interaktivní animace — co se stane, když je smícháš</div>
+
+  <div class="scene" id="scene">
+    <!-- kyselina -->
+    <div class="beakerA">
+      <div class="liquidA" id="liquidA"></div>
+      <div class="label">H₃PO₄ 75 %</div>
+    </div>
+    <!-- louh (nakláněcí) -->
+    <div class="tiltB" id="tiltB">
+      <div class="mini"></div>
+      <div class="glass"></div>
+    </div>
+    <div class="label" id="labB" style="position:absolute; left:0; top:6px; width:100%; text-align:center;">NaOH 50 %</div>
+    <!-- proud -->
+    <div class="pouring" id="pour" style="left:212px;"></div>
+    <!-- vznikající roztok -->
+    <div class="beakerC">
+      <div class="liquidC" id="liquidC"></div>
+      <div class="label">Na₃PO₄ + H₂O</div>
+    </div>
+    <div class="steam" id="steam"></div>
+  </div>
+
+  <div class="panel">
+    <div class="thermo">
+      <div style="flex:1;">
+        <div style="font-size:12px; color:#8fa3bd; margin-bottom:4px;">TEPLOTA REAKČNÍ SMĚSI</div>
+        <div class="bar"><div class="fill" id="tfill"></div></div>
+      </div>
+      <div class="temp" id="temp">20 °C</div>
+    </div>
+
+    <div class="phase" id="phase">Vše připraveno: vlevo kyselina fosforečná 75 %, uprostřed louh sodný 50 %, vpravo prázdná nádoba na výsledek. Stiskni tlačítko a sleduj.</div>
+
+    <button id="go" onclick="startPour()">▶ Nalít louh do kyseliny</button>
+
+    <div class="equation">
+      H₃PO₄ + 3 NaOH → Na₃PO₄ + 3 H₂O
+      <div class="eqsub">vzniká sodný fosforečnan (sůl) + voda • reakce je exotermická (uvolní ~57 kJ na 1 mol H₂O)</div>
+    </div>
+
+    <div class="phase" style="margin-top:10px;">
+      <span class="badge warnb">DŮLEŽITÉ FAKTY</span><br>
+      🌡️ <b>Teplota prudce stoupne</b> — při těchto koncentracích až na <b>~70 °C</b> (při větším množství lokálně i vaří). Louh vždy přilévej <b>po dávkách do kyseliny</b>, ne naopak!<br>
+      💨 <b>Žádný plyn nevzniká</b> — jen pára nad horkým roztokem a možná „šplouchání".<br>
+      🧪 Výsledek: čirý roztok sodného fosforečnanu (sůl), bez barvy, bez záru.
+    </div>
+  </div>
+
+<script>
+let pouring=false, t=20, target=70, levelC=0;
+const pourEl=document.getElementById('pour'), phaseEl=document.getElementById('phase'),
+      tfill=document.getElementById('tfill'), tempEl=document.getElementById('temp'),
+      tilt=document.getElementById('tiltB'), steam=document.getElementById('steam'),
+      liquidC=document.getElementById('liquidC'), liquidA=document.getElementById('liquidA'),
+      go=document.getElementById('go');
+
+function bubbles(){
+  const s=document.getElementById('steam');
+  if(!pouring && t<30) return;
+  const b=document.createElement('div'); b.className='bub';
+  b.style.left=(60+Math.random()*300)+'px';
+  b.style.bottom=(60+Math.random()*40)+'px';
+  b.style.width=b.style.height=(4+Math.random()*10)+'px';
+  b.style.animationDuration=(1.2+Math.random()*1.6)+'s';
+  s.appendChild(b); setTimeout(()=>b.remove(),2600);
+}
+setInterval(bubbles, 300);
+
+function startPour(){
+  go.disabled=true; pouring=true;
+  phaseEl.innerHTML='🫗 <b>Nalévám louh do kyseliny…</b> Sleduj teploměr — reakce začíná!';
+  tilt.classList.add('tilted');
+  setTimeout(()=>{ pourEl.style.opacity='1'; pourEl.style.height='120px'; }, 900);
+  setTimeout(heat, 1600);
+}
+
+function heat(){
+  // pomalé dolévání: teplota roste, hladina v pravé nádobě stoupá
+  const iv=setInterval(()=>{
+    if(t<target) t+=1;
+    tempEl.textContent=Math.round(t)+' °C';
+    tfill.style.width=Math.min(100, (t/90)*100)+'%';
+    if(levelC<85){ levelC+=2.4; liquidC.style.height=levelC+'%'; liquidA.style.height=Math.max(20,60-levelC*0.7)+'%'; }
+    if(t>=50 && t<52) phaseEl.innerHTML='🌡️ <b>Reakce běží!</b> H³⁺ z kyseliny + OH⁻ z louhu → voda. Uvolňuje se teplo (exotermická reakce). Nad hladinou se zvedá pára.';
+    if(t>=target && levelC>=85){
+      clearInterval(iv);
+      pouring=false; pourEl.style.opacity='0';
+      tilt.classList.remove('tilted');
+      tempEl.textContent='~70 °C';
+      phaseEl.innerHTML='✅ <b>Hotovo.</b> Vznikl čirý roztok <b>sodného fosforečnanu (Na₃PO₄)</b> — sůl + voda. Plyn se žádný nevytvořil, jen horký roztok (~70 °C). Po vychladnutí bude vypadat úplně stejně jako na začátku — jen obsahuje sůl.';
+      go.textContent='↻ Hrát znovu'; go.disabled=false; go.onclick=reset;
+    }
+  }, 400);
+}
+
+function reset(){
+  t=20; levelC=0; tempEl.textContent='20 °C'; tfill.style.width='18%';
+  liquidC.style.height='0%'; liquidA.style.height='60%';
+  phaseEl.innerHTML='Vše připraveno znovu. Stiskni tlačítko.';
+  go.textContent='▶ Nalít louh do kyseliny'; go.disabled=false; go.onclick=startPour;
+}
+</script>
+</body>
+</html>
