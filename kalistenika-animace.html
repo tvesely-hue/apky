@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e2a3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kalistenika 40+ — animace</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,system-ui,Segoe UI,Arial; background:#0b1e2b; color:#e8f1f7;
+         padding-bottom:76px; min-height:100vh; }
+  header { background:#0e2a3c; padding:14px 16px 10px; position:sticky; top:0; z-index:5;
+           box-shadow:0 2px 8px rgba(0,0,0,.4); }
+  header h1 { margin:0; font-size:19px; }
+  header .dnes { color:#7fb3d5; font-size:13px; }
+  .wrap { padding:12px; max-width:560px; margin:0 auto; }
+  .card { background:#123246; border-radius:14px; padding:14px; margin-bottom:12px; }
+  .card h2 { margin:0 0 10px; font-size:15px; color:#9fd4ef; }
+  .ex { padding:9px 6px; border-bottom:1px solid #223c50; }
+  .ex:last-child { border-bottom:none; }
+  .hlav { display:flex; align-items:center; gap:10px; }
+  .hlav img.nah { width:46px; height:46px; border-radius:9px; object-fit:cover; background:#fff; flex:0 0 auto; }
+  .hlav .naz { font-weight:600; font-size:15px; }
+  .hlav .rep { color:#8fb5cc; font-size:13px; }
+  .hlav .roz { margin-left:auto; color:#3d6d8c; font-size:19px; transition:transform .2s; }
+  .ex.otevreno .roz { transform:rotate(90deg); }
+  .detail { display:none; margin-top:10px; text-align:center; }
+  .ex.otevreno .detail { display:block; }
+  .anim { background:#fff; border-radius:10px; padding:6px; }
+  .anim svg { width:100%; height:auto; display:block; }
+  .detail .krok { font-size:12px; color:#8fb5cc; margin-top:4px; }
+  .info { color:#8fb5cc; font-size:13px; line-height:1.5; }
+  .ok { color:#56c777; font-weight:700; }
+  .skryto { display:none; }
+  #timerCislo { font-size:64px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+  .stav { text-align:center; color:#8fb5cc; font-size:14px; }
+  .tlac { display:block; width:100%; padding:14px; border:none; border-radius:12px; font-size:17px; font-weight:700;
+          background:#2e9e5b; color:#fff; margin-top:10px; }
+  .tlac.stop { background:#c0392b; }
+  .tlac.sed { background:#1d4258; color:#cfe6f3; font-weight:600; }
+  .presety { display:flex; gap:8px; margin-bottom:6px; }
+  .presety button { flex:1; padding:10px 6px; border-radius:10px; border:1px solid #3d6d8c;
+                    background:#0e2a3c; color:#cfe6f3; font-size:13px; }
+  .presety button.on { background:#2e9e5b; border-color:#2e9e5b; }
+  .zaz { display:flex; justify-content:space-between; align-items:center; padding:9px 4px;
+         border-bottom:1px solid #223c50; font-size:14px; }
+  .zaz b { color:#56c777; }
+  .zaz .del { color:#c0392b; background:none; border:none; font-size:15px; padding:4px 8px; }
+  nav { position:fixed; bottom:0; left:0; right:0; background:#0e2a3c; border-top:1px solid #223c50;
+        display:flex; padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; padding:11px 0 9px; background:none; border:none; color:#7fb3d5; font-size:11px; font-weight:600; }
+  nav button.on { color:#fff; }
+  nav .ic { display:block; font-size:20px; margin-bottom:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💪 Kalistenika 40+</h1>
+  <div class="dnes" id="datum"></div>
+</header>
+
+<div class="wrap">
+
+  <!-- ═══ DNEŠNÍ TRÉNINK ═══ -->
+  <div id="strTrenink">
+    <div class="card">
+      <h2>Dnešní trénink</h2>
+      <div id="typDne" class="info"></div>
+      <div id="dneCv"></div>
+      <div style="font-size:12px;color:#8fb5cc;margin-top:8px;" id="dneText"></div>
+    </div>
+    <div class="card">
+      <h2>🎬 Jak na to</h2>
+      <div class="info">Klepni na cvik → <b>rozbalí se animace provedení</b> (smyčka výchozí→cvičená poloha). Políčko vpravo = hotovo, ukládá se automaticky. Vynechaný den = nic se neděje, nikdy 2 silové dny v řadě. Pevné břicho u všech cviků = krunýř plotének. ⚠ Brnění do nohy = okamžitý stop.</div>
+    </div>
+    <div class="card">
+      <h2>Test kliků za 1 minutu</h2>
+      <div id="klikList"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px;">
+        <input type="number" id="pocKlik" placeholder="počet" inputmode="numeric"
+               style="flex:1;padding:10px;border-radius:8px;border:1px solid #3d6d8c;background:#0e2a3c;color:#fff;font-size:16px;">
+        <button class="tlac" style="width:auto;padding:10px 16px;margin:0;" onclick="ulozKlik()">Uložit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ANIMACE — GALERIE ═══ -->
+  <div id="strCv" class="skryto">
+    <div class="card">
+      <h2>🎬 Animace všech cviků</h2>
+      <div id="galerie"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MINUTKA ═══ -->
+  <div id="strMinutka" class="skryto">
+    <div class="card">
+      <h2>Minutka — přestávky</h2>
+      <div class="presety">
+        <button data-s="90" class="on">2 × 90 s</button>
+        <button data-s="60">2 × 60 s</button>
+        <button data-s="120">2 × 120 s</button>
+      </div>
+    </div>
+    <div class="card">
+      <div id="timerCislo">01:30</div>
+      <div class="stav" id="stav">vyber přestávku a spusť</div>
+      <button class="tlac" id="btnStart" onclick="timerToggle()">▶ Spustit</button>
+      <button class="tlac sed" onclick="resetTimer()">↺ Reset</button>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+        <button class="tlac sed" style="width:auto;padding:8px 16px;margin:0;" onclick="kolaZmen(-1)">−</button>
+        <div style="flex:1;text-align:center;font-size:16px;">kola: <b id="kolaPoc">2</b></div>
+        <button style="flex:0 0 auto;padding:8px 16px;border-radius:10px;border:1px solid #3d6d8c;background:#0e2a3c;color:#cfe6f3;" onclick="kolaZmen(1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ POKROK ═══ -->
+  <div id="strPokrok" class="skryto">
+    <div class="card">
+      <h2>Tvůj pokrok</h2>
+      <div id="pokObs"></div>
+    </div>
+    <div class="card">
+      <h2>Pravidla</h2>
+      <div class="info">
+        • Silové dny: Po / St / Pá — mezi nimi vždy 1 lehčí den.<br>
+        • Týdny 1–2: spodní hranice opakování. Týdny 3–4: přidej kolo.<br>
+        • Od 5. týdne: plné kliky a +2 kg u jednoruček.<br>
+        • Pevné břicho u všech cviků = krunýř plotének.<br>
+        • ⚠ Brnění/pálení do nohy = okamžitý stop cviku.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<nav>
+  <button class="on" onclick="zmen('trenink',this)"><span class="ic">📋</span>Trénink</button>
+  <button onclick="zmen('cv',this)"><span class="ic">🎬</span>Animace</button>
+  <button onclick="zmen('minutka',this)"><span class="ic">⏱</span>Minutka</button>
+  <button onclick="zmen('pokrok',this)"><span class="ic">📈</span>Pokrok</button>
+</nav>
+
+<script>
+function zmen(s,btn){
+  const m = {trenink:'Trenink', cv:'Cv', minutka:'Minutka', pokrok:'Pokrok'};
+  for(const k in m) document.getElementById('str'+m[k]).classList.toggle('skryto', k!==s);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  if(s==='pokrok') kresliPokrok();
+}
+
+// ════════════════════════════════════════════════════
+//  GENERÁTOR ANIMACÍ — SVG + SMIL (smyčka A→B→A)
+// ════════════════════════════════════════════════════
+function animPose(p, dur){
+  const D = (dur||2.6)+'s';
+  const K = 'calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"';
+  let s = '<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">';
+  s += '<ellipse cx="100" cy="112" rx="88" ry="6" fill="#e4ebf2"/>';
+  if(p.floor) s += '<line x1="'+p.floor[0]+'" y1="104" x2="'+p.floor[1]+'" y2="104" stroke="#b9c8d6" stroke-width="3"/>';
+  if(p.extra) s += p.extra;
+  (p.segs||[]).forEach((sg,i)=>{
+    const a=[sg[0],sg[1],sg[2],sg[3]], b=[sg[4],sg[5],sg[6],sg[7]];
+    const stat = a.every((v,k)=>v===b[k]);
+    s += '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="#eec39a" stroke-width="'+(i<(p.torsoCount||1)?13:8)+'" stroke-linecap="round">';
+    if(!stat){
+      ['x1','y1','x2','y2'].forEach((at,k)=>{
+        s += '<animate attributeName="'+at+'" values="'+a[k]+';'+b[k]+';'+a[k]+'" dur="'+D+'" repeatCount="indefinite" '+K+'/>';
+      });
+    }
+    s += '</line>';
+  });
+  const h = p.head;
+  s += '<circle cx="'+h[0]+'" cy="'+h[1]+'" r="11" fill="#eec39a">'+
+       '<animate attributeName="cx" values="'+h[0]+';'+h[2]+';'+h[0]+'" dur="'+D+'" repeatCount="indefinite" '+K+'/>'+
+       '<animate attributeName="cy" values="'+h[1]+';'+h[3]+';'+h[1]+'" dur="'+D+'" repeatCount="indefinite" '+K+'/></circle>';
+  if(p.dot) s += '<circle cx="'+p.dot[0]+'" cy="'+p.dot[1]+'" r="7" fill="#24455f"/>';
+  s += '</svg>';
+  return s;
+}
+
+const POZY = {
+  kliky: { head:[74,42,74,56], floor:[40,180], torsoCount:1, segs:[
+    [84,46,124,60,  84,60,124,72],
+    [84,46,80,74,   84,60,74,76],
+    [80,74,80,102,  74,76,80,102],
+    [124,60,148,76, 124,72,148,76],
+    [148,76,168,90, 148,76,168,92],
+    [126,62,152,78, 126,74,152,78],
+    [152,78,172,90, 152,78,172,94],
+  ]},
+  drep: { head:[104,28,86,46], floor:[60,180], torsoCount:1, segs:[
+    [102,34,100,64,  92,50,106,70],
+    [102,36,92,52,   94,54,116,60],
+    [92,52,86,62,    116,60,124,64],
+    [100,64,102,84,  106,70,130,70],
+    [102,84,102,104, 130,70,128,102],
+    [102,64,110,84,  108,72,132,72],
+    [110,84,110,104, 132,72,130,102],
+  ]},
+  kocka: { head:[76,40,84,34], floor:[50,180], torsoCount:2, segs:[
+    [84,46,102,52,  84,46,102,40],
+    [102,52,122,52, 102,40,122,52],
+    [84,46,82,102,  84,46,82,102],
+    [122,52,124,102, 122,52,124,102],
+  ]},
+  zdvih: { head:[52,64,52,60], floor:[30,170], torsoCount:1, segs:[
+    [60,68,110,68,  60,68,110,68],
+    [110,68,126,50, 110,68,126,50],
+    [126,50,126,76, 126,50,126,76],
+    [66,70,86,72,   66,70,86,72],
+  ]},
+  birddog: { head:[78,34,80,32], floor:[40,180], torsoCount:1, segs:[
+    [86,42,122,46,  86,42,122,46],
+    [86,42,84,102,  86,42,84,102],
+    [122,46,126,102, 122,46,126,102],
+    [86,42,86,70,   86,42,52,36],
+    [122,46,126,70, 122,46,158,34],
+  ]},
+  mrtvy: { head:[46,68,46,68], floor:[24,180], torsoCount:1, segs:[
+    [54,70,104,70,  54,70,104,70],
+    [64,68,64,42,   64,68,42,94],
+    [104,70,120,48, 104,70,136,92],
+    [120,48,138,48, 136,92,136,92],
+    [88,68,88,42,   88,68,88,42],
+  ]},
+  most: { head:[44,88,44,88], floor:[30,180], torsoCount:1, segs:[
+    [52,90,100,90,  52,90,100,58],
+    [100,90,124,86, 100,58,124,74],
+    [124,86,128,104, 124,74,128,104],
+    [60,92,84,94,   60,92,84,94],
+  ]},
+  veslo: { head:[86,26,86,26], torsoCount:1, segs:[
+    [94,30,112,58,  94,30,112,58],
+    [112,58,136,78, 112,58,136,78],
+    [94,30,86,52,   94,30,84,32],
+    [86,52,80,76,   84,32,78,46],
+  ], extra:'<line x1="122" y1="76" x2="168" y2="76" stroke="#b9c8d6" stroke-width="4"/>' },
+  tlak: { head:[46,40,46,40], torsoCount:1, segs:[
+    [52,46,90,66,   52,46,90,66],
+    [90,66,106,72,  90,66,106,72],
+    [106,72,128,76, 106,72,128,76],
+    [128,76,132,102, 128,76,132,102],
+    [52,46,64,56,   52,46,58,36],
+    [64,56,74,62,   58,62,62,24],
+  ], extra:'<line x1="30" y1="96" x2="108" y2="52" stroke="#8fa3b5" stroke-width="6"/>' },
+  prkno: { head:[70,42,70,46], floor:[40,180], torsoCount:1, segs:[
+    [78,48,120,58,  78,52,120,62],
+    [78,48,74,70,   78,52,74,74],
+    [74,70,74,86,   74,74,74,90],
+    [74,86,88,86,   74,90,88,90],
+    [120,58,146,74, 120,74,146,78],
+    [146,74,164,86, 146,78,164,90],
+  ]},
+  bocni: { head:[54,44,54,40], floor:[40,180], torsoCount:1, segs:[
+    [62,52,96,76,   62,52,96,58],
+    [96,76,110,96,  96,58,106,96],
+    [62,52,60,70,   62,52,60,70],
+    [60,70,60,96,   60,70,60,96],
+  ]},
+};
+
+// ═══ CVIKY ═══
+const ROZCVICKA = [
+  ['Kočka–kráva','8 pomalých','kocka_krava.png','kocka'],
+  ['Zdvih pánevní','10 ×','zdvih_panve.png','zdvih'],
+];
+const SIL = [
+  ['Kliky (na kolenou → plné)','2 kola × 8–12','kliky.png','kliky'],
+  ['Bird dog','2 kola × 8 na stranu','bird_dog.png','birddog'],
+  ['Mrtvý brouk','2 kola × 8 na stranu','mrtvy_brouk.png','mrtvy'],
+  ['Dřep k židli','2 kola × 12','drep_zidle.png','drep'],
+  ['Most na hýždě','2 kola × 12','most_hyzde.png','most'],
+  ['Veslování jednoručkou','2 kola × 10 na ruku','veslovani.png','veslo'],
+  ['Klik na šikmé lavici','2 kola × 10','tlak_lavice.png','tlak'],
+  ['Prkno na předloktích','2 × 20–40 s','prkno.png','prkno'],
+  ['Boční prkno na kolenou','2 × 15–30 s','bocni_prkno.png','bocni'],
+];
+
+const DNES = new Date();
+const dny = ['Neděle','Pondělí','Úterý','Středa','Čtvrtek','Pátek','Sobota'];
+document.getElementById('datum').textContent =
+  dny[DNES.getDay()]+' '+DNES.getDate()+'. '+DNES.getFullYear();
+
+const jeSil = ['pondělí','středa','pátek'].includes(dny[DNES.getDay()].toLowerCase());
+document.getElementById('typDne').innerHTML = jeSil
+  ? '<span class="ok">SILOVÝ DEN</span> — rozcvička + cviky, mezi koly pauza 90 s'
+  : 'LEHČÍ DEN — mobilita + procházka (rozcvička níže)';
+
+let stav = {};
+const klic = 'kal41_' + new Date().toISOString().slice(0,10);
+try { stav = JSON.parse(localStorage.getItem(klic) || '{}'); } catch(e){}
+
+function animKarta(c, idx, kont){
+  const key = kont+idx;
+  const d = document.createElement('div');
+  d.className = 'ex' + (stav[key] ? ' done' : '');
+  d.innerHTML =
+    '<div class="hlav">'+
+      '<img class="nah" src="img/'+c[2]+'" loading="lazy">'+
+      '<div><div class="naz">'+c[0]+'</div><div class="rep">'+c[1]+'</div></div>'+
+      '<div class="roz">›</div>'+
+      '<div class="check">'+(stav[key]?'✓':'')+'</div>'+
+    '</div>'+
+    '<div class="detail"><div class="anim">'+animPose(POZY[c[3]])+'</div>'+
+    '<div class="krok">smyčka: výchozí → cvičená poloha — klepnutím zavřeš</div></div>';
+  d.querySelector('.hlav').onclick = (ev)=>{
+    if(ev.target.classList.contains('check')) return;
+    d.classList.toggle('otevreno');
+  };
+  d.querySelector('.check').onclick = (ev)=>{
+    ev.stopPropagation();
+    stav[key] = !stav[key];
+    localStorage.setItem(klic, JSON.stringify(stav));
+    vykresliVse();
+  };
+  return d;
+}
+
+function vykresliVse(){
+  const kont = document.getElementById('dneCv');
+  kont.innerHTML = '';
+  const vse = ROZCVICKA.concat(jeSil ? SIL : []);
+  vse.forEach((c,i)=> kont.appendChild(animKarta(c,i,'x')));
+  let hot = 0;
+  vse.forEach((c,i)=>{ if(stav['x'+i]) hot++; });
+  document.getElementById('dneText').textContent =
+    'Hotovo: '+hot+' z '+vse.length+(vse.length?' ('+Math.round(hot/vse.length*100)+' %)':'');
+}
+vykresliVse();
+
+// ═══ GALERIE ANIMACÍ ═══
+(function(){
+  const el = document.getElementById('galerie');
+  ROZCVICKA.concat(SIL).forEach(c=>{
+    const d = document.createElement('div');
+    d.className = 'ex';
+    d.innerHTML = '<div class="hlav"><img class="nah" src="img/'+c[2]+'" loading="lazy">'+
+      '<div><div class="naz">'+c[0]+'</div><div class="rep">'+c[1]+'</div></div></div>'+
+      '<div style="margin-top:8px;"><div class="anim">'+animPose(POZY[c[3]])+'</div></div>';
+    el.appendChild(d);
+  });
+})();
+
+// ═══ PÍPNUTÍ ═══
+let ac;
+function piskni(f,d){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = f; o.type = 'sine';
+    g.gain.setValueAtTime(0.001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+d);
+    o.start(); o.stop(ac.currentTime+d);
+  }catch(e){}
+}
+
+// ═══ MINUTKA ═══
+let pauza = 90, zbyva = 90, beh = null, kolo = 1, kola = 2;
+function format(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function zobraz(){ document.getElementById('timerCislo').textContent = format(zbyva); }
+function vyberPrestavku(s){
+  pauza = s; zbyva = s; kolo = 1;
+  document.querySelectorAll('.presety button').forEach(b=>b.classList.toggle('on', +b.dataset.s===s));
+  document.getElementById('kolaPoc').textContent = kola;
+  document.getElementById('stav').textContent = 'přestávka '+s+' s — připraveno';
+  zobraz();
+}
+document.querySelectorAll('.presety button').forEach(b=>b.onclick=()=>vyberPrestavku(+b.dataset.s));
+function kolaZmen(d){
+  kola = Math.max(1, Math.min(5, kola+d));
+  document.getElementById('kolaPoc').textContent = kola;
+}
+function timerToggle(){
+  const btn = document.getElementById('btnStart');
+  if(beh){ clearInterval(beh); beh = null;
+    btn.textContent = '▶ Pokračovat'; btn.classList.remove('stop');
+    document.getElementById('stav').textContent = 'pozastaveno'; return; }
+  btn.textContent = '⏸ Pozastavit'; btn.classList.add('stop');
+  beh = setInterval(()=>{
+    zbyva--;
+    if(zbyva === 10) piskni(880, 0.15);
+    if(zbyva <= 0){
+      piskni(1200, 0.6);
+      if(kolo < kola){
+        kolo++; zbyva = pauza;
+        document.getElementById('stav').textContent = 'kolo '+kolo+' z '+kola+' — jdeme na to!';
+      } else {
+        clearInterval(beh); beh = null; zbyva = pauza; kolo = 1;
+        zobraz();
+        document.getElementById('stav').textContent = 'hotovo — ještě jedna série? 💪';
+        btn.textContent = '▶ Spustit'; btn.classList.remove('stop');
+        return;
+      }
+    }
+    zobraz();
+  }, 1000);
+}
+function resetTimer(){
+  clearInterval(beh); beh = null; zbyva = pauza; kolo = 1;
+  document.getElementById('kolaPoc').textContent = '2';
+  zobraz();
+}
+vyberPrestavku(90);
+
+// ═══ TESTY KLIKŮ ═══
+function testy(){ try{ return JSON.parse(localStorage.getItem('kal41_kliky')||'[]'); }catch(e){ return []; } }
+function ulozKlik(){
+  const v = parseInt(document.getElementById('pocKlik').value);
+  if(!v){ alert('Zapiš počet kliků!'); return; }
+  const t = testy(); t.unshift({d: new Date().toLocaleDateString('cs-CZ'), n: v});
+  localStorage.setItem('kal41_kliky', JSON.stringify(t));
+  document.getElementById('pocKlik').value = '';
+  piskni(1000, 0.3); kresliPokrok();
+}
+function kresliPokrok(){
+  const t = testy(), el = document.getElementById('pokObs');
+  if(!t.length){ el.innerHTML = '<div class="info">Zatím žádné testy. Změř kliky za 1 minutu a zapiš — každý týden uvidíš pokrok.</div>'; return; }
+  const best = Math.max(...t.map(x=>x.n));
+  let html = '<div class="info">Nejlepší výsledek: <span class="ok">'+best+' kliků</span></div>';
+  t.slice(0,10).forEach((z,i)=>{
+    let diff = '';
+    if(i < t.length-1){
+      const d = z.n - t[i+1].n;
+      if(d>0) diff = ' <span class="ok">+'+d+'</span>';
+      else if(d<0) diff = ' <span style="color:#c0392b">'+d+'</span>';
+    }
+    html += '<div class="zaz"><span>'+z.d+'</span><span><b>'+z.n+' ks</b>'+diff+
+      ' <button class="del" onclick="smazTest('+i+')">✕</button></span></div>';
+  });
+  el.innerHTML = html;
+}
+function smazTest(i){ const t = testy(); t.splice(i,1); localStorage.setItem('kal41_kliky', JSON.stringify(t)); kresliPokrok(); }
+kresliPokrok();
+</script>
+</body>
+</html>
